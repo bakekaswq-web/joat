@@ -273,7 +273,7 @@ fun LazyListScope.detail(id: String, st: UiState, act: Actor) {
         "game" -> { item { InfoCard("게임 선택", "설치된 게임 앱을 스캔했습니다. 목록에 없으면 패키지명을 직접 입력하세요.") }
             item { OutlinedTextField(value = st.game, onValueChange = { st.setGame(it.trim()) }, label = { Text("게임 패키지명") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             items(st.games) { (name, pkg) ->
-                Row(Modifier.card().clickable { st.setGame(pkg) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.card().clickable { st.selectGame(pkg) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = st.game == pkg, onClick = { st.selectGame(pkg) }, colors = RadioButtonDefaults.colors(selectedColor = DARK))
                     Column { Text(name, fontSize = 16.sp); Text(pkg, color = SUB, fontSize = 12.sp) } } } }
         "boost" -> { item { InfoCard("게임 하드코어 부스트", "선택한 게임(${st.game.ifEmpty { "없음" }})의 프로세스에 renice · taskset · ionice를 적용합니다. 게임을 먼저 실행해야 하며, 권한이 거부된 항목은 로그에 개별로 표시됩니다.") }
