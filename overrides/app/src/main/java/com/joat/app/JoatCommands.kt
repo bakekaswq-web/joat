@@ -1,4 +1,3 @@
-
 package com.joat.app
 
 object JoatCommands {
@@ -99,6 +98,17 @@ object JoatCommands {
             "else echo 'I/O 우선순위 변경이 거부되었습니다.'; exit 1; fi"
     }
 
+    // Android GameManager 성능 모드 요청.
+    // 기기와 게임이 지원하지 않으면 명령이 실패할 수 있다.
+    fun gamePerformance(p: String, enabled: Boolean): String {
+        if (!p.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) {
+            return "echo '잘못된 게임 패키지명'; exit 2"
+        }
+
+        val mode = if (enabled) "performance" else "standard"
+        return "cmd game mode $mode ${q(p)}"
+    }
+
     fun freeze(p: String) =
         "am force-stop ${q(p)}; " +
         "cmd appops set ${q(p)} RUN_IN_BACKGROUND ignore; " +
@@ -148,8 +158,8 @@ object JoatCommands {
     fun wifi(on: Boolean) =
         "echo 'Wi-Fi 저지연 기능은 현재 비활성화되어 있습니다.'; exit 2"
 
-    // 마우스 속도는 건드리지 않고 입력 시간 설정만 변경한다.
-    // 터치스크린 자체의 지연 시간을 줄이는 기능은 아니다.
+    // 길게 누르기/다중 누르기 판정 시간만 변경한다.
+    // 터치 샘플링 속도나 실제 터치 응답 지연은 바꾸지 않는다.
     fun touch(on: Boolean) =
         if (on) {
             "settings put secure long_press_timeout 250; " +
@@ -166,7 +176,7 @@ object JoatCommands {
     fun bbr(on: Boolean) =
         "echo 'BBR 변경은 Root 권한이 필요하므로 비활성화되어 있습니다.'; exit 2"
 
-    fun resetAll(): String {
+    fun resetAll(game: String = ""): String {
         val commands = mutableListOf(
             "wm density reset",
             "wm size reset",
@@ -179,6 +189,10 @@ object JoatCommands {
             privDns(false),
             touch(false)
         )
+
+        if (game.isNotEmpty()) {
+            commands += gamePerformance(game, false)
+        }
 
         commands += bloat.map { pkg(it.first, false) }
         commands += targets.map { unfreeze(it.first) }
