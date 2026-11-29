@@ -274,7 +274,7 @@ fun LazyListScope.detail(id: String, st: UiState, act: Actor) {
             item { OutlinedTextField(value = st.game, onValueChange = { st.setGame(it.trim()) }, label = { Text("게임 패키지명") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             items(st.games) { (name, pkg) ->
                 Row(Modifier.card().clickable { st.setGame(pkg) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = st.game == pkg, onClick = { st.setGame(pkg) }, colors = RadioButtonDefaults.colors(selectedColor = DARK))
+                    RadioButton(selected = st.game == pkg, onClick = { st.selectGame(pkg) }, colors = RadioButtonDefaults.colors(selectedColor = DARK))
                     Column { Text(name, fontSize = 16.sp); Text(pkg, color = SUB, fontSize = 12.sp) } } } }
         "boost" -> { item { InfoCard("게임 하드코어 부스트", "선택한 게임(${st.game.ifEmpty { "없음" }})의 프로세스에 renice · taskset · ionice를 적용합니다. 게임을 먼저 실행해야 하며, 권한이 거부된 항목은 로그에 개별로 표시됩니다.") }
             item { ToggleCard("부스트 시 선택한 앱도 함께 동결", "동결 화면에서 체크한 앱을 같이 동결합니다.", st.flags["boostFreeze"] == true) { st.setFlag("boostFreeze", it) } }
