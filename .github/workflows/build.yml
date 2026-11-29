@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q "joat (1).zip" -d src
+      - run: if [ -d overrides ]; then cp -r overrides/. src/joat/; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
