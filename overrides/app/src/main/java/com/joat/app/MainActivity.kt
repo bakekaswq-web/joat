@@ -63,7 +63,7 @@ class UiState(val ctx: Context) {
     init { prefs.all.forEach { (k, v) -> if (v is Boolean) flags[k] = v } }
     fun setFlag(k: String, v: Boolean) { flags[k] = v; prefs.edit().putBoolean(k, v).apply() }
     fun clearFlags() { flags.keys.toList().filter { it.startsWith("on:") || it.startsWith("frz:") }.forEach { setFlag(it, false) } }
-    fun setGame(p: String) { game = p; prefs.edit().putString("game", p).apply() }
+    fun selectGame(p: String) { game = p; prefs.edit().putString("game", p).apply() }
     fun selected() = JoatCommands.targets.map { it.first }.filter { flags["sel:$it"] == true }
 
     suspend fun loadGames() {
