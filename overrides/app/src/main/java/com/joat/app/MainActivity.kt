@@ -1,4 +1,3 @@
-
 package com.joat.app
 
 import android.content.Context
@@ -226,6 +225,8 @@ class UiState(val ctx: Context) {
         "apps" -> JoatCommands.bloat.any { it.first in disabled }
         "game" -> game.isNotEmpty()
         "boost" -> flags["on:boost"] == true
+        "gameperf" -> game.isNotEmpty() &&
+            flags["on:gameperf:$game"] == true
         "freeze" -> flags.any {
             it.key.startsWith("frz:") && it.value
         }
@@ -254,6 +255,7 @@ class UiState(val ctx: Context) {
         "apps" -> "중지한 앱 ${JoatCommands.bloat.count { it.first in disabled }}개"
         "game" -> if (game.isEmpty()) "선택 안 됨" else game
         "boost" -> if (on("boost")) "적용 결과 확인됨" else "꺼짐"
+        "gameperf" -> if (on("gameperf")) "성능 모드 요청됨" else "기본 모드"
         "freeze" -> "동결 ${flags.count { it.key.startsWith("frz:") && it.value }}개"
         "mem" -> "누르면 실행"
         "thermal" -> "실제 발열 제어 미지원"
@@ -284,6 +286,7 @@ val FEATS = listOf(
     Feat("doze", "잠자기 모드 끄기", Icons.Default.Lock),
     Feat("game", "게임 선택", Icons.Default.List),
     Feat("boost", "게임 하드코어 부스트", Icons.Default.ThumbUp),
+    Feat("gameperf", "게임 시스템 성능 모드", Icons.Default.Star),
     Feat("freeze", "백그라운드 동결", Icons.Default.Clear),
     Feat("mem", "메모리 정리", Icons.Default.Done),
     Feat("thermal", "발열 제어", Icons.Default.Warning),
@@ -298,7 +301,7 @@ val FEATS = listOf(
 val GROUPS = listOf(
     "화면 크기" to listOf("dpi", "res"),
     "화면 표시" to listOf("hz", "anim"),
-    "게임 최적화" to listOf("game", "boost", "freeze", "mem", "thermal"),
+    "게임 최적화" to listOf("game", "boost", "gameperf", "freeze", "mem", "thermal"),
     "네트워크·커널" to listOf("dns", "wifi", "touch", "swap", "bbr", "io"),
     "배터리·성능" to listOf("gos", "doze"),
     "소리·연결" to listOf("cam"),
@@ -364,7 +367,7 @@ fun App() {
                 }
             },
             onReset = {
-                act(JoatCommands.resetAll()) {
+                act(JoatCommands.resetAll(st.game)) {
                     st.clearFlags()
                 }
             }
@@ -515,7 +518,7 @@ fun LazyListScope.homeItems(
         )
     }
 
-    items(listOf("dpi", "gos", "hz", "boost")) { id ->
+    items(listOf("dpi", "gos", "hz", "boost", "gameperf")) { id ->
         val f = feat(id)
 
         Row(
@@ -942,6 +945,33 @@ fun LazyListScope.detail(
                     Column {
                         Text(name, fontSize = 16.sp)
                         Text(pkg, color = SUB, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        "gameperf" -> {
+            item {
+                InfoCard(
+                    "시스템 게임 성능 모드",
+                    "Android GameManager에 성능 모드를 요청합니다. 기기와 게임이 지원하는 경우에만 효과가 있으며 CPU·GPU 클럭을 직접 올리는 기능은 아닙니다."
+                )
+            }
+
+            item {
+                ToggleCard(
+                    "게임 성능 모드",
+                    if (st.on("gameperf"))
+                        "성능 모드 요청됨"
+                    else
+                        "게임을 선택한 뒤 활성화하세요.",
+                    st.on("gameperf"),
+                    enabled = st.game.isNotEmpty()
+                ) { enabled ->
+                    val pkg = st.game
+
+                    act(JoatCommands.gamePerformance(pkg, enabled)) { ok ->
+                        st.setFlag("on:gameperf:$pkg", enabled && ok)
                     }
                 }
             }
