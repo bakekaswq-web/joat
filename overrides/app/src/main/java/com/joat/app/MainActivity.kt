@@ -271,7 +271,7 @@ fun LazyListScope.detail(id: String, st: UiState, act: Actor) {
                 ToggleCard(name, desc + "\n" + if (pkg in st.disabled) "꺼짐" else "켜짐", pkg in st.disabled) { act(JoatCommands.pkg(pkg, it)) } } }
 
         "game" -> { item { InfoCard("게임 선택", "설치된 게임 앱을 스캔했습니다. 목록에 없으면 패키지명을 직접 입력하세요.") }
-            item { OutlinedTextField(value = st.game, onValueChange = { st.setGame(it.trim()) }, label = { Text("게임 패키지명") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = st.game, onValueChange = { st.selectGame(it.trim()) }, label = { Text("게임 패키지명") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             items(st.games) { (name, pkg) ->
                 Row(Modifier.card().clickable { st.selectGame(pkg) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = st.game == pkg, onClick = { st.selectGame(pkg) }, colors = RadioButtonDefaults.colors(selectedColor = DARK))
