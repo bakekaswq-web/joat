@@ -66,15 +66,37 @@ object JoatCommands {
         if (off) "dumpsys deviceidle disable"
         else "dumpsys deviceidle enable"
 
+    // 게임 PID를 찾아 우선순위 적용을 시도한다.
+    // Android 권한에 의해 거부될 경우 성공으로 처리하지 않는다.
     fun boost(p: String): String {
         val pkg = q(p)
-        return "renice -n -10 -p \\$(pidof $pkg); " +
-            "ionice -c 1 -n 0 -p \\$(pidof $pkg)"
+
+        return "pids=\$(pidof $pkg); " +
+            "if [ -z \"\$pids\" ]; then " +
+            "echo '게임이 실행 중이 아닙니다.'; exit 3; fi; " +
+            "failed=0; " +
+            "for pid in \$pids; do " +
+            "renice -n -5 -p \"\$pid\" || failed=1; " +
+            "ionice -c 2 -n 0 -p \"\$pid\" || failed=1; " +
+            "done; " +
+            "if [ \"\$failed\" -eq 0 ]; then " +
+            "echo '게임 부스트 명령 적용 완료'; " +
+            "else echo '일부 우선순위 변경이 거부되었습니다.'; exit 1; fi"
     }
 
     fun io(p: String): String {
         val pkg = q(p)
-        return "ionice -c 1 -n 0 -p \\$(pidof $pkg)"
+
+        return "pids=\$(pidof $pkg); " +
+            "if [ -z \"\$pids\" ]; then " +
+            "echo '게임이 실행 중이 아닙니다.'; exit 3; fi; " +
+            "failed=0; " +
+            "for pid in \$pids; do " +
+            "ionice -c 2 -n 0 -p \"\$pid\" || failed=1; " +
+            "done; " +
+            "if [ \"\$failed\" -eq 0 ]; then " +
+            "echo 'I/O 우선순위 적용 완료'; " +
+            "else echo 'I/O 우선순위 변경이 거부되었습니다.'; exit 1; fi"
     }
 
     fun freeze(p: String) =
@@ -86,6 +108,9 @@ object JoatCommands {
         "cmd appops set ${q(p)} RUN_IN_BACKGROUND allow; " +
         "am set-standby-bucket ${q(p)} active"
 
+    // 선택한 게임은 정리 대상에서 제외한다.
+    // am kill은 Android가 종료해도 안전하다고 판단하는
+    // 백그라운드 프로세스에 대해서만 동작한다.
     fun trim(game: String): String {
         val commands = targets
             .filter { it.first != game }
@@ -96,13 +121,17 @@ object JoatCommands {
         return if (commands.isEmpty()) {
             "echo '정리할 앱이 없습니다.'"
         } else {
-            "$commands; echo '메모리 정리 명령 실행 완료'"
+            "$commands; echo '백그라운드 앱 정리 명령 실행 완료'"
         }
     }
 
+    // 실제 발열 제어는 지원하지 않는다.
     fun thermal(on: Boolean) =
-        if (on) "echo '실제 발열 제어는 지원되지 않습니다.'; exit 2"
-        else "dumpsys battery reset"
+        if (on) {
+            "echo '실제 발열 제어는 지원되지 않습니다.'; exit 2"
+        } else {
+            "dumpsys battery reset"
+        }
 
     const val dnsFlush = "ndc resolver flushdefaultif"
 
@@ -115,25 +144,27 @@ object JoatCommands {
             "settings delete global private_dns_specifier"
         }
 
+    // Manifest 권한을 확인하기 전에는 실행하지 않는다.
     fun wifi(on: Boolean) =
-        "echo 'Wi-Fi 저지연 기능은 WifiLock API 구현이 필요합니다.'; exit 2"
+        "echo 'Wi-Fi 저지연 기능은 현재 비활성화되어 있습니다.'; exit 2"
 
+    // 마우스 속도는 건드리지 않고 입력 시간 설정만 변경한다.
+    // 터치스크린 자체의 지연 시간을 줄이는 기능은 아니다.
     fun touch(on: Boolean) =
         if (on) {
-            "settings put system pointer_speed 7; " +
             "settings put secure long_press_timeout 250; " +
             "settings put secure multi_press_timeout 250"
         } else {
-            "settings put system pointer_speed 0; " +
             "settings put secure long_press_timeout 400; " +
             "settings put secure multi_press_timeout 300"
         }
 
+    // Root 없이 실행하지 않는다.
     fun swap(v: Int) =
-        "echo 'swappiness 변경은 root 권한이 필요합니다.'; exit 2"
+        "echo 'SWAP 변경은 Root 권한이 필요하므로 비활성화되어 있습니다.'; exit 2"
 
     fun bbr(on: Boolean) =
-        "echo 'TCP BBR 변경은 root 권한이 필요합니다.'; exit 2"
+        "echo 'BBR 변경은 Root 권한이 필요하므로 비활성화되어 있습니다.'; exit 2"
 
     fun resetAll(): String {
         val commands = mutableListOf(
@@ -152,6 +183,7 @@ object JoatCommands {
         commands += bloat.map { pkg(it.first, false) }
         commands += targets.map { unfreeze(it.first) }
 
+        // SWAP, BBR, Wi-Fi는 실행하지 않는다.
         return commands.joinToString("; ")
     }
 }
